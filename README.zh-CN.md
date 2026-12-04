@@ -1,3 +1,5 @@
+![Crab Desktop](./docs/images/crabcode-desktop-en.webp)
+
 # CrabCode
 
 [English](./README.md)
@@ -86,6 +88,8 @@ crabcode --continue      # 或 -c
 # 恢复指定会话
 crabcode --resume <id>   # 或 -r <id>
 ```
+
+![CrabCode 英文终端界面，展示交互式编程会话](./docs/images/crabcode-cli-en.webp)
 
 交互式 CLI 中，**Enter** 发送，**Ctrl+J** 或 **Alt/Opt+Enter** 换行，也可以先按
 **Esc** 再按 **Enter** 换行。输入框随换行和长文本折行自动增高，超过终端可用
@@ -380,6 +384,12 @@ crabcode document-engine install --bundle /path/to/crabcode-document-engine.zip
 ```
 
 **gRPC** 在启用 `--grpc-port` 后可用，提供流式对话/事件，以及 `packages/gateway/crabcode_gateway/grpc/proto/crabcode.proto` 中定义的 agent、权限、选择、模型和模式 RPC。
+
+### VS Code
+
+![VS Code 中的 CrabCode 英文聊天面板和 TypeScript 编辑器](./docs/images/crabcode-vscode-en.webp)
+
+安装和用法见 [CrabCode VS Code 扩展指南](./packages/vscode/README.md)。
 
 ### ACP（Agent Client Protocol）支持
 

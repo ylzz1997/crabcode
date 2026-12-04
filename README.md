@@ -1,3 +1,5 @@
+![Crab Desktop](./docs/images/crabcode-desktop-en.webp)
+
 # CrabCode
 
 [中文](./README.zh-CN.md)
@@ -78,6 +80,8 @@ crabcode --continue      # or -c
 # Resume a specific session
 crabcode --resume <id>   # or -r <id>
 ```
+
+![CrabCode’s interactive terminal showing an example coding session](./docs/images/crabcode-cli-en.webp)
 
 In the interactive CLI, **Enter** sends; **Ctrl+J** or **Alt/Opt+Enter** inserts a
 newline. You can also press **Esc**, then **Enter** to insert a newline. The
@@ -394,6 +398,12 @@ crabcode document-engine install --bundle /path/to/crabcode-document-engine.zip
 ```
 
 **gRPC** service is available when `--grpc-port` is set, with streaming conversation/event RPCs plus the typed agent, permission, choice, model, and mode RPCs defined in `packages/gateway/crabcode_gateway/grpc/proto/crabcode.proto`.
+
+### VS Code
+
+![The CrabCode chat panel beside a TypeScript file in VS Code](./docs/images/crabcode-vscode-en.webp)
+
+See the [CrabCode VS Code extension guide](./packages/vscode/README.md) for setup and usage.
 
 ### ACP (Agent Client Protocol) Support
 
