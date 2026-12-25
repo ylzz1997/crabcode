@@ -1,5 +1,6 @@
 """Prompt templates and prompts appended to user input."""
 
+import hashlib
 import json
 from pathlib import Path
 
@@ -94,8 +95,11 @@ def test_prompt_settings_round_trip(tmp_path, monkeypatch):
         assert antigravity["name"] == "Antigravity"
         assert antigravity["source"] == "builtin"
         text = antigravity["sections"]["native_system"]
-        assert "CrabCode" in text and "Checklist" in text
-        assert "<implementation_plan>" in text and "<walkthrough>" in text
+        # Phistory's Antigravity CLI 1.6.4 agent systemInstruction, up to the
+        # capture-specific <user_information> block (prompt.md lines 7–141).
+        assert hashlib.sha256(text.encode("utf-8")).hexdigest() == (
+            "9ea0aa441fa9a884c8319a5607bd32cbdfcfc5422a7fb8524b88f04d9c194f26"
+        )
         assert body["sections"][0]["key"] == "native_system"
         assert any(section["key"] == "extra" for section in body["sections"])
         compact = next(section for section in body["sections"] if section["key"] == "compact_prompt")
