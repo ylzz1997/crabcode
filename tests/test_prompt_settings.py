@@ -11,6 +11,7 @@ from crabcode_core.prompts.library import (
     enabled_user_append_texts,
     resolve_prompt_profile,
 )
+from crabcode_core.prompts.presets import builtin_templates
 from crabcode_core.prompts.system import get_system_prompt
 from crabcode_core.prompts.profile import resolve_compact_prompt
 from crabcode_core.prompts.templates import DEFAULT_AGENT_PROMPT, DEFAULT_COMPACT_PROMPT, DEFAULT_PREFIX
@@ -87,8 +88,14 @@ def test_prompt_settings_round_trip(tmp_path, monkeypatch):
         assert initial.status_code == 200
         body = initial.json()
         assert body["active_template_id"] is None
-        assert len(body["templates"]) == 8
+        assert [item["id"] for item in body["templates"]] == [t.id for t in builtin_templates()]
         assert all(item["builtin"] for item in body["templates"])
+        antigravity = next(item for item in body["templates"] if item["id"] == "builtin:antigravity")
+        assert antigravity["name"] == "Antigravity"
+        assert antigravity["source"] == "builtin"
+        text = antigravity["sections"]["native_system"]
+        assert "CrabCode" in text and "Checklist" in text
+        assert "<implementation_plan>" in text and "<walkthrough>" in text
         assert body["sections"][0]["key"] == "native_system"
         assert any(section["key"] == "extra" for section in body["sections"])
         compact = next(section for section in body["sections"] if section["key"] == "compact_prompt")

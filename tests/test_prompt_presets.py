@@ -15,7 +15,10 @@ from crabcode_gateway.routes import config as routes
 
 def test_presets_resolve_without_merging_default_behavior_or_config_overrides():
     templates = builtin_templates()
-    assert [t.name for t in templates] == ['Codex', 'Claude Code', 'DSH', 'ZCode', 'OpenCode', 'Cursor', 'Qoder', 'Kimi Code']
+    assert [t.name for t in templates] == [
+        'Codex', 'Claude Code', 'DSH', 'ZCode', 'OpenCode', 'Cursor', 'Qoder',
+        'Kimi Code', 'Antigravity',
+    ]
     for template in templates:
         text = template.sections['native_system']
         assert len(text) > 1000

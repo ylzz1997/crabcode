@@ -15,7 +15,7 @@ from crabcode_core.types.config import PromptTemplateConfig
 _NAMES = {
     "codex": "Codex", "claude-code": "Claude Code", "dsh": "DSH",
     "zcode": "ZCode", "opencode": "OpenCode", "cursor": "Cursor",
-    "qoder": "Qoder", "kimi-code": "Kimi Code",
+    "qoder": "Qoder", "kimi-code": "Kimi Code", "antigravity": "Antigravity",
 }
 
 
@@ -23,7 +23,7 @@ def is_builtin_id(template_id: str) -> bool:
     return template_id.startswith("builtin:")
 
 
-@lru_cache(maxsize=8)
+@lru_cache(maxsize=len(_NAMES))
 def _text(key: str) -> str:
     snapshot = json.loads((Path(__file__).with_name("presets") / f"{key}.json").read_text(encoding="utf-8"))
     text = snapshot["text"]

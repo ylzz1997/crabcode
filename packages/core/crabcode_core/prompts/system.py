@@ -171,7 +171,13 @@ def _compute_env_info(
 
 def _get_knowledge_cutoff(model_id: str) -> str | None:
     m = model_id.lower()
-    if "claude-fable-5-1" in m or "claude-mythos-5-1" in m:
+    if "claude-opus-5-6" in m or "claude-sonnet-5-6" in m:
+        return "Assistant knowledge cutoff is October 2026."
+    if any(name in m for name in (
+        "claude-fable-5-2", "claude-mythos-5-2",
+        "claude-fable-5-1", "claude-mythos-5-1",
+        "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5",
+    )):
         return "Assistant knowledge cutoff is June 2026."
     if "claude-opus-5" in m:
         return "Assistant knowledge cutoff is May 2026."

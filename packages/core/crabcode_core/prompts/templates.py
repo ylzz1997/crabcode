@@ -17,13 +17,13 @@ DEFAULT_PREFIX = "You are CrabCode, an AI coding assistant in the terminal."
 
 SYSTEM_PROMPT_DYNAMIC_BOUNDARY = "__SYSTEM_PROMPT_DYNAMIC_BOUNDARY__"
 
-FRONTIER_MODEL_NAME = "Claude Opus 5"
+FRONTIER_MODEL_NAME = "Claude Opus 5.6"
 
 CLAUDE_MODEL_IDS = {
-    "fable": "claude-fable-5-1",
-    "opus": "claude-opus-5",
-    "sonnet": "claude-sonnet-5",
-    "haiku": "claude-haiku-4-5-20251001",
+    "fable": "claude-fable-5-2",
+    "opus": "claude-opus-5-6",
+    "sonnet": "claude-sonnet-5-6",
+    "haiku": "claude-haiku-5-5",
 }
 
 SUMMARIZE_TOOL_RESULTS_SECTION = (
