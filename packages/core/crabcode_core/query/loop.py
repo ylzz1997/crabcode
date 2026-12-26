@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import json
 import re
+from copy import copy
 from dataclasses import dataclass, field, replace
 from typing import Any, AsyncGenerator, Callable, Coroutine
 
@@ -1430,13 +1431,15 @@ async def query_loop(
             override=params.compact_threshold if params.auto_compact_enabled else None,
         )
 
-        async def _measure_input(candidate: list[Message]) -> TokenMeasurement:
+        async def _measure_input(
+            candidate: list[Message], tracker: ContextTokenTracker = token_tracker,
+        ) -> TokenMeasurement:
             nonlocal count_available
             count_config = _request_config(max_tokens)
             snapshot = RequestSnapshot.capture(
                 params.api_adapter, count_config, candidate, full_system, tool_schemas,
             )
-            measurement = token_tracker.measure(snapshot, candidate, full_system, tool_schemas)
+            measurement = tracker.measure(snapshot, candidate, full_system, tool_schemas)
             # Establish a baseline if none exists, then verify only near the
             # limit. Ordinary append-only turns reuse usage plus a small delta.
             needs_count = measurement.source == "estimated" or measurement.tokens >= compact_limit * 0.9
@@ -1446,8 +1449,8 @@ async def query_loop(
                     count = await asyncio.wait_for(counter(
                         candidate, full_system, tool_schemas, count_config,
                     ), timeout=3.0)
-                    if token_tracker.calibrate(snapshot, count):
-                        return TokenMeasurement(token_tracker.input_tokens, "server")
+                    if tracker.calibrate(snapshot, count):
+                        return TokenMeasurement(tracker.input_tokens, "server")
                     count_available = False
                 except Exception as exc:
                     # Cancellation must propagate; counting failures must not.
@@ -1470,8 +1473,22 @@ async def query_loop(
                     tools=tool_schemas,
                 ):
                     pruned_for_api = _messages_for_model(pruned_messages, params)
-                    pruned_measurement = await _measure_input(pruned_for_api)
+                    # Measuring an edit can reset the prefix or install a new
+                    # server count. Neither belongs to the live history yet.
+                    trial_tracker = copy(token_tracker)
+                    pruned_measurement = await _measure_input(pruned_for_api, trial_tracker)
+                    if measurement.source != "estimated" and pruned_measurement.source == "estimated":
+                        # Without a recount, credit only the savings measured
+                        # on the same scale. Losing calibration isn't a saving.
+                        local_before = estimate_token_count(
+                            messages_for_api, system=full_system, tools=tool_schemas,
+                        )
+                        pruned_measurement = TokenMeasurement(
+                            pruned_measurement.tokens + max(0, estimated - local_before),
+                            "estimated",
+                        )
                     if pruned_measurement.tokens <= compact_limit:
+                        token_tracker.restore(trial_tracker.dump())
                         messages[:] = pruned_messages
                         params.tool_context.messages = messages
                         messages_for_api = pruned_for_api

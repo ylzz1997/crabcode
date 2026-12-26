@@ -17,7 +17,9 @@ from crabcode_core.query.loop import QueryParams, query_loop
 from crabcode_core.session.storage import SessionStorage
 from crabcode_core.types.config import ApiConfig
 from crabcode_core.types.event import CompactEvent, ErrorEvent, TurnCompleteEvent
-from crabcode_core.types.message import ImageBlock, create_assistant_message, create_user_message
+from crabcode_core.types.message import (
+    ImageBlock, ToolUseBlock, create_assistant_message, create_tool_result_message, create_user_message,
+)
 from crabcode_core.types.tool import Tool, ToolContext, ToolResult
 from crabcode_gateway.schemas import core_event_to_payload
 
@@ -209,6 +211,60 @@ def test_true_server_overflow_compacts_and_recounts_changed_input():
     assert len(adapter.count_requests) == 2
     assert any(isinstance(event, CompactEvent) for event in events)
     assert not any(isinstance(event, ErrorEvent) for event in events)
+
+
+def tool_history(size=2131):
+    return [
+        create_user_message("inspect"),
+        create_assistant_message([ToolUseBlock(id="read", name="ReadExample", input={})]),
+        create_tool_result_message("read", "x" * size),
+        create_assistant_message("inspected"),
+        create_user_message("explain"),
+    ]
+
+
+def test_tiny_tool_prune_cannot_erase_calibrated_overflow():
+    adapter = Adapter([response(35_000), response(500), response(1000)])
+    tracker = ContextTokenTracker()
+    _, messages = run(adapter, tool_history(), tracker)
+    messages.append(create_user_message("continue"))
+    # The previous request alone was over the window. Trimming 131 characters
+    # invalidates its prefix, but cannot account for a drop to the local estimate.
+    events, _ = run(adapter, messages, tracker)
+    compact, = [event for event in events if isinstance(event, CompactEvent)]
+    assert compact.checkpoint_messages[0].is_compact_summary
+    assert compact.source_messages[2].content[0].content == "x" * 2131
+    assert adapter.requests[-1][0][0].is_compact_summary
+    assert not any(isinstance(event, ErrorEvent) for event in events)
+
+
+@pytest.mark.parametrize("recount", [None, 34_000])
+def test_rejected_tool_prune_preserves_original_count_if_compaction_fails(recount):
+    adapter = Adapter(counts=[35_000, recount])
+    tracker = ContextTokenTracker()
+    with patch("crabcode_core.query.loop.compact_conversation", return_value=None) as compact:
+        events, messages = run(adapter, tool_history(), tracker)
+    compact.assert_awaited_once()
+    assert not adapter.requests
+    assert messages[2].content[0].content == "x" * 2131
+    assert events[-1].reason == "context_overflow"
+    assert events[-1].context_used_tokens == tracker.input_tokens == 35_000
+
+
+@pytest.mark.parametrize("counts", [
+    [],                   # Local estimates only.
+    [35_000, 10_000],     # The server confirms the edited request fits.
+    [15_000, None],       # The local savings alone cover the excess.
+])
+def test_sufficient_tool_pruning_still_avoids_summary(counts):
+    adapter = Adapter(counts=counts)
+    with patch("crabcode_core.query.loop.compact_conversation") as compact:
+        events, messages = run(adapter, tool_history(52_000))
+    compact.assert_not_awaited()
+    assert len(messages[2].content[0].content) == 2000
+    assert len(adapter.requests) == 1
+    if counts and counts[-1] is not None:
+        assert 10_000 < events[-1].context_used_tokens < 10_100
 
 
 @pytest.mark.parametrize("buffer,output,count,override,expected", [
